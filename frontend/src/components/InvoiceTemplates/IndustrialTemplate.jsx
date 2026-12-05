@@ -295,7 +295,6 @@ export default function IndustrialTemplate({ invoice, company, headerPreferences
                               <strong>Email :</strong> {comp.email}
                             </div>
                           )}
-                          {comp.gstin && <div><strong>GSTIN :</strong> {comp.gstin}</div>}
                         </>
                       )}
                     </div>
@@ -856,6 +855,11 @@ export default function IndustrialTemplate({ invoice, company, headerPreferences
                     <td className="w-28 font-bold py-0.5">PAN . NO</td>
                     <td className="w-3 py-0.5">:</td>
                     <td className="font-mono font-bold py-0.5">{comp.pan || 'CDBPB8308N'}</td>
+                  </tr>
+                  <tr>
+                    <td className="w-28 font-bold py-0.5">GST . NO</td>
+                    <td className="w-3 py-0.5">:</td>
+                    <td className="font-mono font-bold py-0.5">{comp.gstin || '-'}</td>
                   </tr>
                 </tbody>
               </table>
