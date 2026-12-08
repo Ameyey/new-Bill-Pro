@@ -348,7 +348,7 @@ export default function IndustrialTemplate({ invoice, company, headerPreferences
                     </tr>
                   )}
                   <tr className="bg-slate-50/40">
-                    <td className="p-0">
+                    <td className="p-0 border-b border-black">
                       <table className="w-full text-xs border-collapse">
                         <tbody>
                           <tr>
@@ -524,22 +524,58 @@ export default function IndustrialTemplate({ invoice, company, headerPreferences
                     </tr>
                   )}
 
-                  {customDcRows.map(f => (
-                    <tr key={f.id}>
-                      <td colSpan={2} className="border-b border-black py-2.5 px-3 align-middle leading-normal bg-white">
-                        <div className="flex items-center justify-between gap-2 w-full leading-normal">
-                          <span className="font-bold text-[11px] whitespace-nowrap text-slate-900 select-none" title={f.label}>
-                            {f.label}
-                          </span>
-                          <span className="font-mono text-xs text-right font-bold text-black">
-                            {f.type === 'date' && invoice.custom_dc_values?.[f.key]
-                              ? formatDate(invoice.custom_dc_values[f.key])
-                              : (invoice.custom_dc_values?.[f.key] || invoice[f.key] || '-')}
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                  {Array.from({ length: Math.ceil(customDcRows.length / 2) }, (_, rowIdx) => {
+                    const left = customDcRows[rowIdx * 2];
+                    const right = customDcRows[rowIdx * 2 + 1];
+
+                    const getCustomVal = (f) => {
+                      const raw = invoice.custom_dc_values?.[f.key] ?? invoice[f.key];
+                      if (f.type === 'date' && raw) return formatDate(raw);
+                      return raw || '-';
+                    };
+
+                    if (right) {
+                      return (
+                        <tr key={`${left.id}-${right.id}`}>
+                          <td className="w-1/2 border-r border-b border-black py-2.5 px-3 align-middle leading-normal bg-white">
+                            <div className="flex items-center justify-between gap-1 w-full leading-normal">
+                              <span className="font-bold text-[11px] whitespace-nowrap text-slate-900 select-none" title={left.label}>
+                                {left.label}
+                              </span>
+                              <span className="font-mono text-xs text-right font-bold text-black">
+                                {getCustomVal(left)}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="w-1/2 border-b border-black py-2.5 px-3 align-middle leading-normal bg-white">
+                            <div className="flex items-center justify-between gap-1 w-full leading-normal">
+                              <span className="font-bold shrink-0 text-[11px] whitespace-nowrap text-slate-900 select-none" title={right.label}>
+                                {right.label}
+                              </span>
+                              <span className="font-mono text-xs text-right font-bold text-black">
+                                {getCustomVal(right)}
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    }
+
+                    return (
+                      <tr key={left.id}>
+                        <td colSpan={2} className="border-b border-black py-2.5 px-3 align-middle leading-normal bg-white">
+                          <div className="flex items-center justify-between gap-2 w-full leading-normal">
+                            <span className="font-bold text-[11px] whitespace-nowrap text-slate-900 select-none" title={left.label}>
+                              {left.label}
+                            </span>
+                            <span className="font-mono text-xs text-right font-bold text-black">
+                              {getCustomVal(left)}
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </td>
