@@ -873,8 +873,11 @@ export default function CreateInvoice() {
       bill_gst_rate: applyGstOnTotal ? billGstRate : null,
       apply_gst_on_total: applyGstOnTotal,
       image1_url: activeLogoUrl || company?.logo_url || '',
-      header_preferences: columnPreferences?.headerPreferences,
-      invoice_title: columnPreferences?.headerPreferences?.invoiceTitle || 'INVOICE'
+      header_preferences: {
+        ...(columnPreferences?.headerPreferences || {}),
+        ...(getStoredPreferences()?.headerPreferences || {})
+      },
+      invoice_title: getStoredPreferences()?.headerPreferences?.invoiceTitle || columnPreferences?.headerPreferences?.invoiceTitle || 'INVOICE'
     };
 
     setPreviewData(invoicePayload);
@@ -896,9 +899,15 @@ export default function CreateInvoice() {
     setSaving(true);
     try {
       // Sanitize headerPreferences so large Base64 strings are not duplicated in the JSON payload
-      const sanitizedHeaderPrefs = { ...(columnPreferences?.headerPreferences || {}) };
+      const sanitizedHeaderPrefs = {
+        ...(columnPreferences?.headerPreferences || {}),
+        ...(getStoredPreferences()?.headerPreferences || {})
+      };
       if (sanitizedHeaderPrefs.logoUrl && sanitizedHeaderPrefs.logoUrl.startsWith('data:')) {
         delete sanitizedHeaderPrefs.logoUrl;
+      }
+      if (sanitizedHeaderPrefs.watermarkUrl && sanitizedHeaderPrefs.watermarkUrl.startsWith('data:')) {
+        delete sanitizedHeaderPrefs.watermarkUrl;
       }
 
       const cleanColPrefs = {

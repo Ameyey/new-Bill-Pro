@@ -266,7 +266,34 @@ export default function ModernGstTemplate({ invoice, company, headerPreferences 
       </div>
 
       {/* Items Table */}
-      <table className="w-full text-xs border-collapse mb-5">
+      <div className="relative overflow-hidden mb-5">
+        {headerPrefs.showWatermark !== false && (() => {
+          const watermarkSrc = headerPrefs.watermarkUrl || logoSrc || '/watermark-logo.jpg';
+          const isStaticBadge = watermarkSrc === '/watermark-logo.jpg';
+          return (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute inset-0 flex items-center justify-center z-0"
+            >
+              <img
+                src={watermarkSrc}
+                alt=""
+                crossOrigin="anonymous"
+                style={{
+                  width: `${headerPrefs.watermarkSize || 180}px`,
+                  height: `${headerPrefs.watermarkSize || 180}px`,
+                  borderRadius: isStaticBadge ? '50%' : '0',
+                  objectFit: isStaticBadge ? 'cover' : 'contain',
+                  opacity: (headerPrefs.watermarkOpacity ?? 20) / 100
+                }}
+                onError={(e) => {
+                  e.target.style.display = 'none';
+                }}
+              />
+            </div>
+          );
+        })()}
+        <table className="relative z-10 w-full text-xs border-collapse">
         <thead>
           <tr className="bg-slate-100 text-slate-700 font-bold border-y border-slate-200">
             {visibleCols.map((col) => (
@@ -363,7 +390,8 @@ export default function ModernGstTemplate({ invoice, company, headerPreferences 
             </tr>
           ))}
         </tbody>
-      </table>
+        </table>
+      </div>
 
       {/* Tax Breakdown & Totals */}
       <div className="grid grid-cols-12 gap-6 border-t border-slate-200 pt-4 mb-4">

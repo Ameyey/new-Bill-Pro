@@ -38,6 +38,10 @@ export const DEFAULT_HEADER_PREFERENCES = {
   hideHeader: false,
   logoWidth: 180,
   logoHeight: 65,
+  showWatermark: true,
+  watermarkUrl: '',
+  watermarkSize: 180,
+  watermarkOpacity: 22,
   addressFontSize: 11.5, // numeric px value or 'xs', 'sm', 'md'
   addressFontWeight: 'semibold', // 'normal', 'semibold', 'bold'
   addressAlign: 'right', // 'left', 'center', 'right'

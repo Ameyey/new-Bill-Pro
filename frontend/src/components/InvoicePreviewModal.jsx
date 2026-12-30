@@ -116,6 +116,9 @@ export default function InvoicePreviewModal({ isOpen, onClose, invoice, company,
   const handleSavePermanently = async () => {
     const stored = getStoredPreferences();
     saveStoredPreferences({ ...stored, headerPreferences: headerPrefs });
+    if (invoice) {
+      invoice.header_preferences = { ...headerPrefs };
+    }
 
     // Sync edited company name or tagline back to settings if changed
     if (headerPrefs.companyName) {
@@ -147,14 +150,54 @@ export default function InvoicePreviewModal({ isOpen, onClose, invoice, company,
     success('Reset to default header settings.');
   };
 
+  const handleWatermarkUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      error('Please select a valid image file (PNG, JPG, WEBP).');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 600;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const scale = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.85);
+        updateHeaderPrefs({ ...headerPrefs, watermarkUrl: compressed, showWatermark: true });
+        success('✓ Background watermark image updated!');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
   useEffect(() => {
     if (invoice) {
       setCurrentStatus(invoice.payment_status || 'unpaid');
+      const storedPrefs = getStoredPreferences()?.headerPreferences || {};
       const invHeaderPrefs = invoice.header_preferences || invoice.column_preferences?.headerPreferences;
       if (invHeaderPrefs) {
         setHeaderPrefs({
           ...DEFAULT_HEADER_PREFERENCES,
+          ...storedPrefs,
           ...invHeaderPrefs
+        });
+      } else {
+        setHeaderPrefs({
+          ...DEFAULT_HEADER_PREFERENCES,
+          ...storedPrefs
         });
       }
     }
@@ -719,6 +762,18 @@ export default function InvoicePreviewModal({ isOpen, onClose, invoice, company,
                   </span>
                 </label>
 
+                <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={headerPrefs.showWatermark !== false}
+                    onChange={(e) => updateHeaderPrefs({ ...headerPrefs, showWatermark: e.target.checked })}
+                    className="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500 cursor-pointer"
+                  />
+                  <span className={`font-semibold ${headerPrefs.showWatermark !== false ? 'text-brand-900 font-bold' : 'text-slate-600'}`}>
+                    Background Logo
+                  </span>
+                </label>
+
                 <label className="flex items-center gap-1.5 cursor-pointer select-none pl-3 border-l border-slate-200">
                   <input
                     type="checkbox"
@@ -866,6 +921,118 @@ export default function InvoicePreviewModal({ isOpen, onClose, invoice, company,
                     >
                       XL
                     </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Background Watermark Logo Size & Opacity Controls */}
+            {headerPrefs.showWatermark !== false && (
+              <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2 bg-slate-50/80 text-xs border-t border-slate-100">
+                <div className="flex items-center gap-2 text-slate-800 font-bold">
+                  <span className="text-base">🖼️</span>
+                  <span>Background Watermark Logo:</span>
+                  <span className="text-[11px] font-normal text-slate-500">(Size & Darkness)</span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4">
+                  {/* Size Slider + Input */}
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-bold text-slate-700 text-[11px]">Size:</span>
+                    <input
+                      type="range"
+                      min="80"
+                      max="400"
+                      step="10"
+                      value={headerPrefs.watermarkSize || 180}
+                      onChange={(e) => updateHeaderPrefs({ ...headerPrefs, watermarkSize: Number(e.target.value) })}
+                      className="w-24 accent-brand-600 cursor-pointer"
+                    />
+                    <div className="flex items-center">
+                      <input
+                        type="number"
+                        min="60"
+                        max="450"
+                        value={headerPrefs.watermarkSize || 180}
+                        onChange={(e) => updateHeaderPrefs({ ...headerPrefs, watermarkSize: Number(e.target.value) })}
+                        className="w-14 px-1 py-0.5 text-center font-mono font-bold text-xs border border-slate-300 rounded bg-white text-slate-800 focus:outline-none focus:border-brand-500"
+                      />
+                      <span className="ml-1 text-[10px] text-slate-500 font-mono">px</span>
+                    </div>
+                  </div>
+
+                  {/* Opacity / Darkness Slider + Input */}
+                  <div className="flex items-center gap-1.5 pl-3 border-l border-slate-200">
+                    <span className="font-bold text-slate-700 text-[11px]">Darkness:</span>
+                    <input
+                      type="range"
+                      min="5"
+                      max="50"
+                      step="1"
+                      value={headerPrefs.watermarkOpacity ?? 22}
+                      onChange={(e) => updateHeaderPrefs({ ...headerPrefs, watermarkOpacity: Number(e.target.value) })}
+                      className="w-24 accent-brand-600 cursor-pointer"
+                    />
+                    <div className="flex items-center">
+                      <input
+                        type="number"
+                        min="5"
+                        max="80"
+                        value={headerPrefs.watermarkOpacity ?? 22}
+                        onChange={(e) => updateHeaderPrefs({ ...headerPrefs, watermarkOpacity: Number(e.target.value) })}
+                        className="w-12 px-1 py-0.5 text-center font-mono font-bold text-xs border border-slate-300 rounded bg-white text-slate-800 focus:outline-none focus:border-brand-500"
+                      />
+                      <span className="ml-1 text-[10px] text-slate-500 font-mono">%</span>
+                    </div>
+                  </div>
+
+                  {/* Quick Presets */}
+                  <div className="flex items-center gap-1 pl-3 border-l border-slate-200">
+                    <span className="text-[10px] text-slate-400 font-medium mr-0.5">Presets:</span>
+                    <button
+                      type="button"
+                      onClick={() => updateHeaderPrefs({ ...headerPrefs, watermarkSize: 130 })}
+                      className="px-2 py-0.5 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-bold text-slate-700 transition shadow-xs cursor-pointer"
+                    >
+                      Small
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateHeaderPrefs({ ...headerPrefs, watermarkSize: 200 })}
+                      className="px-2 py-0.5 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-bold text-slate-700 transition shadow-xs cursor-pointer"
+                    >
+                      Medium
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateHeaderPrefs({ ...headerPrefs, watermarkSize: 280 })}
+                      className="px-2 py-0.5 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-bold text-slate-700 transition shadow-xs cursor-pointer"
+                    >
+                      Large
+                    </button>
+                  </div>
+
+                  {/* Dynamic Image Upload / Reset */}
+                  <div className="flex items-center gap-1.5 pl-3 border-l border-slate-200">
+                    <label className="px-2.5 py-0.5 rounded border border-brand-300 bg-brand-50 hover:bg-brand-100 text-[10px] font-bold text-brand-700 transition shadow-xs cursor-pointer">
+                      <span>{headerPrefs.watermarkUrl ? 'Change Image' : 'Upload Image'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleWatermarkUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    {headerPrefs.watermarkUrl && (
+                      <button
+                        type="button"
+                        onClick={() => updateHeaderPrefs({ ...headerPrefs, watermarkUrl: '' })}
+                        className="px-2 py-0.5 rounded border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-700 text-[10px] font-bold text-slate-600 transition shadow-xs cursor-pointer"
+                        title="Reset to Company Logo"
+                      >
+                        Reset
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

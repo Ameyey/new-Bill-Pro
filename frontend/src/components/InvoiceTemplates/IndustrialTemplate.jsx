@@ -584,8 +584,34 @@ export default function IndustrialTemplate({ invoice, company, headerPreferences
       </table>
 
       {/* Main Items Table */}
-      <div className="border-b-2 border-black">
-        <table className="w-full text-xs border-collapse">
+      <div className="relative border-b-2 border-black overflow-hidden">
+        {headerPrefs.showWatermark !== false && (() => {
+          const watermarkSrc = headerPrefs.watermarkUrl || logoSrc || '/watermark-logo.jpg';
+          const isStaticBadge = watermarkSrc === '/watermark-logo.jpg';
+          return (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute inset-0 flex items-center justify-center z-0"
+            >
+              <img
+                src={watermarkSrc}
+                alt=""
+                crossOrigin="anonymous"
+                style={{
+                  width: `${headerPrefs.watermarkSize || 180}px`,
+                  height: `${headerPrefs.watermarkSize || 180}px`,
+                  borderRadius: isStaticBadge ? '50%' : '0',
+                  objectFit: isStaticBadge ? 'cover' : 'contain',
+                  opacity: (headerPrefs.watermarkOpacity ?? 22) / 100
+                }}
+                onError={(e) => {
+                  e.target.style.display = 'none';
+                }}
+              />
+            </div>
+          );
+        })()}
+        <table className="relative z-10 w-full text-xs border-collapse">
           <thead>
             <tr className="border-b-2 border-black font-bold text-center bg-slate-50">
               {visibleCols.map((col, cIdx) => {
